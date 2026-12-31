@@ -3,6 +3,17 @@
 本檔記錄本 fork（Wujidadi/weasel）相對上游 rime/weasel 的所有變動，依自建版版號分節。
 上游自身的變更見 `CHANGELOG.md`；分支與版號規範見 `FORK-POLICY.md`。
 
+## 0.18.0-wujidadi — 2026-12-31
+
+### 上游同步
+
+- 合併上游 master 至 `2fa60f0`（含 0.18.0 正式版），均屬上游內容、不另記於本檔
+- 衝突解法：`WeaselServer.rc`、`appcast.xml` 與 `testing-appcast.xml` 保留 fork 版，更新頻道維持指向 fork 自控的 appcast，不採上游改為 HTTPS 的官方網址
+
+### 版號
+
+- 核心版號隨上游改為 `0.18.0`，fork 後綴歸零為 `-wujidadi`
+
 ## 0.17.4-wujidadi.9 — 2026-11-24
 
 ### 修正
