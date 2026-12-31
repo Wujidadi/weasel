@@ -13,6 +13,12 @@ STDMETHODIMP WeaselTSF::DoEditSession(TfEditCookie ec) {
 
   bool ok = m_client.GetResponseData(std::ref(parser));
 
+  if (!_capsLockText.empty()) {
+    commit += _capsLockText;
+    _capsLockText.clear();
+    ok = true;
+  }
+
   _UpdateLanguageBar(_status);
 
   bool compositionEnded = false;
@@ -39,9 +45,6 @@ STDMETHODIMP WeaselTSF::DoEditSession(TfEditCookie ec) {
       // and the new one cannot be positioned until key-up.
       _EndComposition(_pEditSessionContext, false, !_status.composing);
       compositionEnded = true;
-      _committed = TRUE;
-    } else {
-      _committed = FALSE;
     }
     if (_status.composing && (compositionEnded || !_IsComposing())) {
       _StartComposition(_pEditSessionContext,

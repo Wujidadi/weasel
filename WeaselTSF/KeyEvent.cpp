@@ -6,7 +6,6 @@ bool ConvertKeyEvent(UINT vkey,
                      const LPBYTE keyState,
                      weasel::KeyEvent& result) {
   const BYTE KEY_DOWN = 0x80;
-  const BYTE TOGGLED = 0x01;
   ibus::Keycode TranslateKeycode(UINT vkey, KeyInfo kinfo);
 
   // set mask
@@ -14,9 +13,6 @@ bool ConvertKeyEvent(UINT vkey,
 
   if ((keyState[VK_SHIFT] & KEY_DOWN) != 0)
     result.mask |= ibus::SHIFT_MASK;
-
-  if ((keyState[VK_CAPITAL] & TOGGLED) != 0)
-    result.mask |= ibus::LOCK_MASK;
 
   if ((keyState[VK_CONTROL] & KEY_DOWN) != 0)
     result.mask |= ibus::CONTROL_MASK;
@@ -26,13 +22,6 @@ bool ConvertKeyEvent(UINT vkey,
 
   if (kinfo.isKeyUp)
     result.mask |= ibus::RELEASE_MASK;
-
-  if (vkey == VK_CAPITAL && !kinfo.isKeyUp) {
-    // NOTE: rime assumes XK_Caps_Lock to be sent before modifier changes,
-    // while VK_CAPITAL has the modifier changed already.
-    // so it is necessary to revert LOCK_MASK.
-    result.mask ^= ibus::LOCK_MASK;
-  }
 
   // set keycode
   ibus::Keycode code = TranslateKeycode(vkey, kinfo);
@@ -48,6 +37,7 @@ bool ConvertKeyEvent(UINT vkey,
   memcpy(table, keyState, sizeof(table));
   table[VK_CONTROL] = 0;
   table[VK_MENU] = 0;
+  table[VK_CAPITAL] = 0;
   int ret = ToUnicodeEx(vkey, UINT(kinfo), table, buf, buf_len, 0, NULL);
   if (ret == 1) {
     result.keycode = UINT(buf[0]);

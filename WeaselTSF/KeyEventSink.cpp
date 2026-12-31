@@ -4,9 +4,19 @@
 #include <KeyEvent.h>
 #include "CandidateList.h"
 
-static weasel::KeyEvent prevKeyEvent;
-static BOOL prevfEaten = FALSE;
-static int keyCountToSimulate = 0;
+static bool _IsCapsLockedLetter(const weasel::KeyEvent& ke,
+                                const BYTE* keyState) {
+  const BYTE KEY_DOWN = 0x80;
+  const BYTE TOGGLED = 0x01;
+  if ((keyState[VK_CAPITAL] & TOGGLED) == 0)
+    return false;
+  if ((keyState[VK_LWIN] | keyState[VK_RWIN]) & KEY_DOWN)
+    return false;
+  if (ke.mask & (ibus::CONTROL_MASK | ibus::ALT_MASK | ibus::RELEASE_MASK))
+    return false;
+  return (ke.keycode >= 'a' && ke.keycode <= 'z') ||
+         (ke.keycode >= 'A' && ke.keycode <= 'Z');
+}
 
 void WeaselTSF::_ProcessKeyEvent(WPARAM wParam, LPARAM lParam, BOOL* pfEaten) {
   // when _IsKeyboardDisabled don't eat the key,
@@ -34,31 +44,12 @@ void WeaselTSF::_ProcessKeyEvent(WPARAM wParam, LPARAM lParam, BOOL* pfEaten) {
       else if (ke.keycode == ibus::Down)
         ke.keycode = ibus::Up;
     }
-    if (!keyCountToSimulate)
-      *pfEaten = (BOOL)m_client.ProcessKeyEvent(ke);
-
-    if (ke.keycode == ibus::Caps_Lock) {
-      if (prevKeyEvent.keycode == ibus::Caps_Lock && prevfEaten == TRUE &&
-          (ke.mask & ibus::RELEASE_MASK) && (!keyCountToSimulate)) {
-        if ((GetKeyState(VK_CAPITAL) & 0x01)) {
-          if (_committed || (!*pfEaten && _status.composing)) {
-            keyCountToSimulate = 2;
-            INPUT inputs[2];
-            inputs[0].type = INPUT_KEYBOARD;
-            inputs[0].ki = {VK_CAPITAL, 0, 0, 0, 0};
-            inputs[1].type = INPUT_KEYBOARD;
-            inputs[1].ki = {VK_CAPITAL, 0, KEYEVENTF_KEYUP, 0, 0};
-            ::SendInput(sizeof(inputs) / sizeof(INPUT), inputs, sizeof(INPUT));
-          }
-        }
-        *pfEaten = TRUE;
-      }
-      if (keyCountToSimulate)
-        keyCountToSimulate--;
+    *pfEaten = (BOOL)m_client.ProcessKeyEvent(ke);
+    // 未被 Rime 處理的字母若直送應用程式，系統仍會依 Caps Lock 轉換大小寫
+    if (!*pfEaten && _IsCapsLockedLetter(ke, _lpbKeyState)) {
+      _capsLockText += static_cast<WCHAR>(ke.keycode);
+      *pfEaten = TRUE;
     }
-
-    prevfEaten = *pfEaten;
-    prevKeyEvent = ke;
   }
 }
 
@@ -87,6 +78,10 @@ STDMETHODIMP WeaselTSF::OnTestKeyDown(ITfContext* pContext,
                                       WPARAM wParam,
                                       LPARAM lParam,
                                       BOOL* pfEaten) {
+  if (wParam == VK_CAPITAL) {
+    *pfEaten = FALSE;
+    return S_OK;
+  }
   _fTestKeyUpPending = FALSE;
   if (_fTestKeyDownPending) {
     *pfEaten = TRUE;
@@ -103,6 +98,10 @@ STDMETHODIMP WeaselTSF::OnKeyDown(ITfContext* pContext,
                                   WPARAM wParam,
                                   LPARAM lParam,
                                   BOOL* pfEaten) {
+  if (wParam == VK_CAPITAL) {
+    *pfEaten = FALSE;
+    return S_OK;
+  }
   _fTestKeyUpPending = FALSE;
   if (_fTestKeyDownPending) {
     _fTestKeyDownPending = FALSE;
@@ -118,6 +117,10 @@ STDMETHODIMP WeaselTSF::OnTestKeyUp(ITfContext* pContext,
                                     WPARAM wParam,
                                     LPARAM lParam,
                                     BOOL* pfEaten) {
+  if (wParam == VK_CAPITAL) {
+    *pfEaten = FALSE;
+    return S_OK;
+  }
   _fTestKeyDownPending = FALSE;
   if (_fTestKeyUpPending) {
     *pfEaten = TRUE;
@@ -134,6 +137,10 @@ STDMETHODIMP WeaselTSF::OnKeyUp(ITfContext* pContext,
                                 WPARAM wParam,
                                 LPARAM lParam,
                                 BOOL* pfEaten) {
+  if (wParam == VK_CAPITAL) {
+    *pfEaten = FALSE;
+    return S_OK;
+  }
   _fTestKeyDownPending = FALSE;
   if (_fTestKeyUpPending) {
     _fTestKeyUpPending = FALSE;

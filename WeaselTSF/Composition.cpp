@@ -432,7 +432,6 @@ void WeaselTSF::_AbortComposition(bool clear) {
     // End the candidate UI even when the composition pointer is already gone.
     _cand->EndUI();
   }
-  _committed = TRUE;
   _cand->Destroy();
 }
 
