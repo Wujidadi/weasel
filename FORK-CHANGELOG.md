@@ -10,9 +10,22 @@
 - 合併上游 master 至 `2fa60f0`（含 0.18.0 正式版），均屬上游內容、不另記於本檔
 - 衝突解法：`WeaselServer.rc`、`appcast.xml` 與 `testing-appcast.xml` 保留 fork 版，更新頻道維持指向 fork 自控的 appcast，不採上游改為 HTTPS 的官方網址
 
+### 行為變更
+
+- Caps Lock 對小狼毫的輸入不再有任何作用，切到其他輸入法時照常運作：
+  - 按下 Caps Lock 不再送入 Rime，方案的 `ascii_composer/switch_key/Caps_Lock` 因此不會觸發，組字內容不變
+  - 亮燈時字母仍依小寫處理，大寫一律以 Shift 輸入；Rime 未處理的字母（如西文模式）改由小狼毫依 Shift 狀態上屏，不直送應用程式
+  - 移除上游以 `SendInput` 模擬按鍵還原 Caps Lock 狀態的邏輯
+- 數字後第一次按冒號不再轉為半形（librime 的 `punctuator/digit_separators` 預設值改為 `.`），數字後的句點維持半形
+
+### librime 更新
+
+- librime 子模組 pin 自 `028dd582` 更新至 `4b44da37`（librime fork `1.19.1-wujidadi`，基於上游 `1551bbd3`），重編 x64／Win32 產物接入，細節見 librime 的 `FORK-CHANGELOG.md`
+
 ### 版號
 
 - 核心版號隨上游改為 `0.18.0`，fork 後綴歸零為 `-wujidadi`
+- appcast 條目更新至 `0.18.0-wujidadi`
 
 ## 0.17.4-wujidadi.9 — 2026-11-24
 
